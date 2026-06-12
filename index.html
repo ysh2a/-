@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>boxboxboxboxbox</title>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      cursor: none;
+    }
+    .title {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      z-index: 200;
+      letter-spacing: 2px;
+    }
+
+    .target {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border: 1px solid rgba(255,255,255,.5);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .target::before {
+      content: "지렁이";
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: auto;
+
+      border: 2px solid rgba(255,255,255,.8);
+      border-radius: 50%;
+
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      color: white;
+      font-size: 12px;
+    }
+
+    .tag {
+      position: absolute;
+      color: white;
+      font-size: 18px;
+      margin: 20px;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .snake {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    .food {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: white;
+
+      box-shadow:
+        0 0 10px white,
+        0 0 20px white;
+
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from {
+        transform: scale(1);
+      }
+
+      to {
+        transform: scale(1.4);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="title">포인트를 모으면 길어져요</div>
+
+  <div class="target"></div>
+  <div class="tag">0px, 0px</div>
+
+  <script>
+
+    const target = document.querySelector('.target');
+    const tag = document.querySelector('.tag');
+
+    const colors = [
+      '#ff595e',
+      '#ffca3a',
+      '#8ac926',
+      '#1982c4',
+      '#6a4c93',
+      '#00f5d4',
+      '#f15bb5'
+    ];
+
+    const snake = [];
+
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+
+    let lastMouseX = mouseX;
+    let lastMouseY = mouseY;
+
+    let food = null;
+
+    function addSnakePart() {
+
+      const part = document.createElement('div');
+
+      part.classList.add('snake');
+
+      part.style.background =
+        colors[snake.length % colors.length];
+
+      document.body.appendChild(part);
+
+      snake.push({
+        el: part,
+        x: mouseX,
+        y: mouseY
+      });
+    }
+
+    for (let i = 0; i < 10; i++) {
+      addSnakePart();
+    }
+
+    function createFood() {
+
+      if (food) {
+        food.remove();
+      }
+
+      food = document.createElement('div');
+
+      food.classList.add('food');
+
+      const x =
+        Math.random() * (window.innerWidth - 20);
+
+      const y =
+        Math.random() * (window.innerHeight - 20);
+
+      food.style.left = `${x}px`;
+      food.style.top = `${y}px`;
+
+      document.body.appendChild(food);
+    }
+
+    createFood();
+
+    document.addEventListener('mousemove', (e) => {
+
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+
+      target.style.transform =
+        `translate(${mouseX - 30}px, ${mouseY - 30}px)`;
+
+      tag.style.transform =
+        `translate(${mouseX + 20}px, ${mouseY + 20}px)`;
+
+      tag.innerHTML =
+        `${mouseX}px, ${mouseY}px`;
+    });
+    function checkFoodCollision() {
+
+      if (!food) return;
+
+      const head = snake[0];
+
+      const foodX = parseFloat(food.style.left);
+      const foodY = parseFloat(food.style.top);
+
+      const dx = head.x - foodX;
+      const dy = head.y - foodY;
+
+      const distance =
+        Math.sqrt(dx * dx + dy * dy);
+
+      if (distance < 30) {
+
+        addSnakePart();
+
+        createFood();
+      }
+    }
+
+    function animate() {
+
+      const moveAmount =
+        Math.abs(mouseX - lastMouseX) +
+        Math.abs(mouseY - lastMouseY);
+
+      const isIdle = moveAmount < 1;
+
+      if (isIdle) {
+
+        const time = Date.now() * 0.005;
+
+        mouseX += Math.cos(time) * 0.3;
+        mouseY += Math.sin(time) * 0.3;
+      }
+
+      lastMouseX = mouseX;
+      lastMouseY = mouseY;
+
+      snake[0].x += (mouseX - snake[0].x) * 0.18;
+      snake[0].y += (mouseY - snake[0].y) * 0.18;
+
+      for (let i = 1; i < snake.length; i++) {
+
+        const prev = snake[i - 1];
+
+        snake[i].x += (prev.x - snake[i].x) * 0.18;
+        snake[i].y += (prev.y - snake[i].y) * 0.18;
+      }
+
+      snake.forEach((part, index) => {
+
+        part.el.style.left =
+          `${part.x - 20}px`;
+
+        part.el.style.top =
+          `${part.y - 20}px`;
+
+        const scale =
+          Math.max(0.4, 1 - index * 0.02);
+
+        const rotate =
+          Math.sin(Date.now() * 0.01 + index) * 20;
+
+        part.el.style.transform =
+          `scale(${scale}) rotate(${rotate}deg)`;
+      });
+
+      checkFoodCollision();
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+
+</body>
+</html>
